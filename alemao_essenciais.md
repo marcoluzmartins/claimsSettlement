@@ -282,3 +282,172 @@ Números de emergência na Alemanha: **112** (bombeiros/ambulância) e **110** (
 
 - **der** (masculino), **die** (feminino), **das** (neutro), **die** (plural).
 - **ein / eine** = um / uma. Aprende cada substantivo já com o artigo: *der Tag, die Zeit, das Haus*.
+
+---
+
+## 12. Família
+
+| Alemão | Pronúncia | Português |
+|---|---|---|
+| die Familie | di fa-mí-li-e | a família |
+| die Eltern | di él-tern | os pais |
+| der Vater | dêr fá-ter | o pai |
+| die Mutter | di mu-ter | a mãe |
+| der Sohn | dêr zôn | o filho |
+| die Tochter | di tókh-ter | a filha |
+| das Kind / die Kinder | das kint / di kin-der | a criança / as crianças |
+| der Bruder | dêr brú-der | o irmão |
+| die Schwester | di xvés-ter | a irmã |
+| die Geschwister | di gue-xvís-ter | os irmãos (irmãos e irmãs) |
+| der Großvater / der Opa | dêr grôs-fá-ter / dêr ô-pa | o avô |
+| die Großmutter / die Oma | di grôs-mu-ter / di ô-ma | a avó |
+| die Großeltern | di grôs-él-tern | os avós |
+| der Onkel | dêr on-kel | o tio |
+| die Tante | di tan-te | a tia |
+| der Cousin / die Cousine | dêr ku-zén / di ku-zí-ne | o primo / a prima |
+| der Enkel / die Enkelin | dêr én-kel / di én-ke-lin | o neto / a neta |
+| der Mann / der Ehemann | dêr man / dêr ê-e-man | o marido |
+| die Frau / die Ehefrau | di frau / di ê-e-frau | a mulher, a esposa |
+| der Freund / die Freundin | dêr fróint / di fróin-din | o amigo / a amiga (ou namorado/a) |
+| verheiratet | fer-hái-ra-tet | casado |
+| ledig | lê-dich | solteiro |
+
+Exemplos:
+- **Ich habe zwei Brüder und eine Schwester.** (ich há-be tsvai brû-der unt ái-ne xvés-ter) – Tenho dois irmãos e uma irmã.
+- **Meine Mutter heißt Maria.** (mái-ne mu-ter haist ma-rí-a) – A minha mãe chama-se Maria.
+
+---
+
+## 13. Corpo humano
+
+| Alemão | Pronúncia | Português |
+|---|---|---|
+| der Körper | dêr kœr-per | o corpo |
+| der Kopf | dêr kopf | a cabeça |
+| das Haar / die Haare | das har / di há-re | o cabelo |
+| das Gesicht | das gue-zicht | a cara |
+| das Auge / die Augen | das au-gue / di au-guen | o olho / os olhos |
+| das Ohr / die Ohren | das ôr / di ô-ren | a orelha / as orelhas |
+| die Nase | di ná-ze | o nariz |
+| der Mund | dêr munt | a boca |
+| der Zahn / die Zähne | dêr tsan / di tsê-ne | o dente / os dentes |
+| die Zunge | di tsun-gue | a língua |
+| der Hals | dêr hals | o pescoço, a garganta |
+| die Schulter | di xul-ter | o ombro |
+| der Arm | dêr arm | o braço |
+| die Hand / die Hände | di hant / di hén-de | a mão / as mãos |
+| der Finger | dêr fin-guer | o dedo (da mão) |
+| der Rücken | dêr rû-ken | as costas |
+| die Brust | di brust | o peito |
+| der Bauch | dêr baukh | a barriga |
+| das Bein / die Beine | das bain / di bái-ne | a perna / as pernas |
+| das Knie | das kní | o joelho |
+| der Fuß / die Füße | dêr fus / di fû-se | o pé / os pés |
+| der Zeh | dêr tsê | o dedo do pé |
+| das Herz | das herts | o coração |
+| die Haut | di haut | a pele |
+| der Knochen | dêr kno-khen | o osso |
+
+### Frases para o médico
+
+| Alemão | Pronúncia | Português |
+|---|---|---|
+| Ich bin krank. | ich bin krank | Estou doente. |
+| Mir tut der Kopf weh. | mir tut dêr kopf vê | Dói-me a cabeça. |
+| Ich habe Bauchschmerzen. | ich há-be baukh-xmér-tsen | Tenho dores de barriga. |
+| Ich habe Fieber. | ich há-be fí-ber | Tenho febre. |
+| Ich brauche einen Arzt. | ich brau-khe ái-nen artst | Preciso de um médico. |
+| Es tut weh. | es tut vê | Dói. |
+
+(*wehtun* = doer; *die Schmerzen* = as dores.)
+
+---
+
+## 14. Comida e bebida
+
+### Refeições
+
+| Alemão | Pronúncia | Português |
+|---|---|---|
+| das Frühstück | das frû-xtûk | o pequeno-almoço |
+| das Mittagessen | das mi-tak-é-sen | o almoço |
+| das Abendessen | das á-bent-é-sen | o jantar |
+| das Essen | das é-sen | a comida, a refeição |
+| der Hunger / der Durst | dêr hun-guer / dêr durst | a fome / a sede |
+| Ich habe Hunger. | ich há-be hun-guer | Tenho fome. |
+| Ich habe Durst. | ich há-be durst | Tenho sede. |
+
+### Alimentos
+
+| Alemão | Pronúncia | Português |
+|---|---|---|
+| das Brot | das brôt | o pão |
+| das Brötchen | das brœt-chen | o pãozinho |
+| die Butter | di bu-ter | a manteiga |
+| der Käse | dêr kê-ze | o queijo |
+| das Ei / die Eier | das ai / di ái-er | o ovo / os ovos |
+| das Fleisch | das flaix | a carne |
+| das Hähnchen | das hên-chen | o frango |
+| das Schweinefleisch | das xvái-ne-flaix | a carne de porco |
+| das Rindfleisch | das rint-flaix | a carne de vaca |
+| der Fisch | dêr fix | o peixe |
+| die Wurst | di vurst | a salsicha, o enchido |
+| der Schinken | dêr xin-ken | o fiambre, o presunto |
+| der Reis | dêr rais | o arroz |
+| die Nudeln | di nú-deln | a massa |
+| die Kartoffel / die Kartoffeln | di kar-tó-fel / di kar-tó-feln | a batata / as batatas |
+| die Suppe | di zu-pe | a sopa |
+| der Salat | dêr za-lát | a salada |
+| das Gemüse | das gue-mû-ze | os legumes |
+| das Obst | das ôpst | a fruta |
+| die Tomate | di to-má-te | o tomate |
+| die Zwiebel | di tsví-bel | a cebola |
+| der Apfel | dêr áp-fel | a maçã |
+| die Banane | di ba-ná-ne | a banana |
+| die Orange | di o-rán-je | a laranja |
+| der Kuchen | dêr kú-khen | o bolo |
+| die Schokolade | di xo-ko-lá-de | o chocolate |
+| der Zucker | dêr tsu-ker | o açúcar |
+| das Salz | das zalts | o sal |
+| der Pfeffer | dêr pfé-fer | a pimenta |
+| das Öl | das œl | o azeite, o óleo |
+
+### Bebidas
+
+| Alemão | Pronúncia | Português |
+|---|---|---|
+| das Wasser | das vá-ser | a água |
+| der Kaffee | dêr ka-fê | o café |
+| der Tee | dêr tê | o chá |
+| die Milch | di milch | o leite |
+| der Saft | dêr zaft | o sumo |
+| das Bier | das bir | a cerveja |
+| der Wein | dêr vain | o vinho |
+| rot / weiß | rôt / vais | tinto / branco (para o vinho) |
+
+### Utensílios
+
+| Alemão | Pronúncia | Português |
+|---|---|---|
+| der Teller | dêr té-ler | o prato |
+| das Glas | das glás | o copo |
+| die Tasse | di tá-se | a chávena |
+| die Flasche | di flá-xe | a garrafa |
+| das Messer | das mé-ser | a faca |
+| die Gabel | di gá-bel | o garfo |
+| der Löffel | dêr lœ-fel | a colher |
+
+### Frases úteis
+
+| Alemão | Pronúncia | Português |
+|---|---|---|
+| Ich esse gern Fisch. | ich é-se guérn fix | Gosto de comer peixe. |
+| Ich trinke Kaffee. | ich trin-ke ka-fê | Bebo café. |
+| Ich bin Vegetarier. | ich bin ve-gue-tá-ri-er | Sou vegetariano. |
+| Ich bin allergisch gegen … | ich bin a-lér-guix guê-guen | Sou alérgico a … |
+| ohne Fleisch | ô-ne flaix | sem carne |
+| Das schmeckt gut. | das xmekt gut | Sabe bem. |
+| Es war sehr lecker. | es var zêr lé-ker | Estava muito bom. |
+| Ich hätte gern … | ich hé-te guérn | Gostaria de … |
+| Noch etwas Wasser, bitte. | nokh ét-vas vá-ser bi-te | Mais um pouco de água, por favor. |
+| Prost! | prôst | Saúde! (brinde) |
