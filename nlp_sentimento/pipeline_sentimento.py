@@ -20,9 +20,10 @@ from sklearn.calibration import CalibratedClassifierCV
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS, TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import (ConfusionMatrixDisplay, accuracy_score,
-                             classification_report, f1_score)
-from sklearn.model_selection import GridSearchCV, StratifiedKFold, train_test_split
+from sklearn.metrics import (ConfusionMatrixDisplay, accuracy_score, classification_report,
+                             f1_score, precision_score, recall_score)
+from sklearn.model_selection import (GridSearchCV, StratifiedKFold, cross_val_predict,
+                                     train_test_split)
 from sklearn.pipeline import Pipeline
 from sklearn.svm import LinearSVC
 
@@ -135,6 +136,41 @@ for a, nome in zip(ax, modelos):
     ConfusionMatrixDisplay.from_predictions(y_te, previsoes[nome], ax=a, cmap="Blues", colorbar=False)
     a.set_title(nome)
 plt.tight_layout(); plt.savefig(SAIDA / "02_matrizes_confusao.png", dpi=150); plt.close()
+
+# ------------------------------------- 5b. Nested cross-validation (estimativa final)
+# 5 folds externos medem o desempenho; 3 folds internos escolhem os hiperparâmetros.
+# Tudo (incl. TF-IDF) é ajustado só no treino de cada fold -> sem data leakage.
+p("\n== 3b. NESTED CROSS-VALIDATION == (5 folds externos x 3 internos, todo o dataset)")
+ext = StratifiedKFold(5, shuffle=True, random_state=SEED)
+inte = StratifiedKFold(3, shuffle=True, random_state=SEED)
+X_all, y_all = df["texto_limpo"], df["sentiment"]
+classes = sorted(y_all.unique())
+linhas, oof = [], {}
+for nome, (pipe, grid) in modelos.items():
+    met = {k: [] for k in ("accuracy", "precision_macro", "recall_macro", "f1_macro", "recall_negative")}
+    pred_oof = pd.Series(index=y_all.index, dtype=object)
+    hp = []
+    for tr, va in ext.split(X_all, y_all):
+        gs = GridSearchCV(pipe, grid, cv=inte, scoring="f1_macro", n_jobs=-1).fit(X_all.iloc[tr], y_all.iloc[tr])
+        pr = gs.predict(X_all.iloc[va]); yv = y_all.iloc[va]
+        pred_oof.iloc[va] = pr; hp.append(gs.best_params_)
+        met["accuracy"].append(accuracy_score(yv, pr))
+        met["precision_macro"].append(precision_score(yv, pr, average="macro", zero_division=0))
+        met["recall_macro"].append(recall_score(yv, pr, average="macro", zero_division=0))
+        met["f1_macro"].append(f1_score(yv, pr, average="macro"))
+        met["recall_negative"].append(recall_score(yv, pr, labels=["negative"], average="macro", zero_division=0)
+                                      if "negative" in classes else np.nan)
+    oof[nome] = pred_oof
+    linhas.append({"modelo": nome, **{f"{k}": f"{np.mean(v):.4f} ± {np.std(v, ddof=1):.4f}" for k, v in met.items()}})
+    pd.DataFrame(hp).to_csv(SAIDA / f"hiperparametros_{nome.replace(' ', '_')}.csv", index=False)
+nested = pd.DataFrame(linhas)
+nested.to_csv(SAIDA / "nested_cv.csv", index=False)
+p(nested.to_string(index=False))
+fig, ax = plt.subplots(1, 3, figsize=(15, 4.5))
+for a, nome in zip(ax, modelos):
+    ConfusionMatrixDisplay.from_predictions(y_all, oof[nome], labels=classes, ax=a, cmap="Blues", colorbar=False)
+    a.set_title(f"{nome} (out-of-fold)")
+plt.tight_layout(); plt.savefig(SAIDA / "03_matrizes_confusao_nested.png", dpi=150); plt.close()
 
 # ---------------------------------------------- 6. Termos mais influentes (LR)
 lr = melhores["Regressão Logística"]
