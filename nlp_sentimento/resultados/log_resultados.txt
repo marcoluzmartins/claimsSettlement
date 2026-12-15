@@ -1,0 +1,188 @@
+== 1. EXPLORAÇÃO ==
+Dimensão: (6000, 4)
+Tipos:
+ text         str
+sentiment    str
+netloc       str
+url          str
+dtype: object
+Nulos por coluna:
+ text         0
+sentiment    0
+netloc       0
+url          0
+dtype: int64
+Duplicados (text): 0
+Registos removidos (nulos/duplicados): 0 -> 6000 restantes
+
+Distribuição da classe sentiment:
+ sentiment
+positive    3000
+negative    3000
+Name: count, dtype: int64
+sentiment
+positive    0.5
+negative    0.5
+Name: proportion, dtype: float64
+
+Nº de palavras por classe:
+             count  mean   std   min   25%   50%    75%    max
+sentiment                                                    
+negative   3000.0  94.3  43.3  14.0  56.0  88.0  137.0  188.0
+positive   3000.0  95.6  40.6   5.0  60.0  93.0  132.0  222.0
+
+Top 10 domínios:
+ netloc
+finance.yahoo.com        177
+www.fool.com             134
+www.zacks.com            108
+www.benzinga.com          97
+www.insidermonkey.com     95
+www.thestreet.com         92
+www.prnewswire.com        87
+www.stocktitan.net        70
+www.cnbc.com              66
+www.nasdaq.com            66
+Name: count, dtype: int64
+
+Baseline (classe maioritária): accuracy = 0.5
+Top domínios e distribuição por classe:
+ sentiment              negative  positive    n
+netloc                                        
+finance.yahoo.com            81        96  177
+www.fool.com                 53        81  134
+www.zacks.com                23        85  108
+www.benzinga.com             44        53   97
+www.insidermonkey.com        49        46   95
+www.thestreet.com            59        33   92
+www.prnewswire.com           19        68   87
+www.stocktitan.net           18        52   70
+www.nasdaq.com               24        42   66
+www.cnbc.com                 42        24   66
+Accuracy a prever o sentimento SÓ com o domínio (5-fold): 0.6090 ± 0.0082
+
+== 2. PRÉ-PROCESSAMENTO == (minúsculas, remoção de URLs, normalização de %, valores e números,
+   remoção de pontuação e stopwords mantendo negações/direção: not, no, down, up...)
+Exemplo:
+  antes : Under this partnership, Covestro's key role is to offer more sustainable plastic solutions along with their carbon footprint data. Alibaba Cloud's Energy Expert, an AI-driven sustainability platform,  
+  depois: under partnership covestro key role offer sustainable plastic solutions carbon footprint data alibaba cloud energy expert ai driven sustainability platform facilitates life cycle emission accounting r
+Top termos [negative]: num(7009), money(2519), company(1687), said(1238), year(1075), pct(1037), not(715), million(702), over(603), billion(581), market(574), new(552)
+Top termos [positive]: num(7217), money(2284), company(1814), pct(1295), year(1091), said(1022), new(1003), market(778), growth(698), business(678), million(629), quarter(606)
+
+Treino: 4800  Teste: 1200 (split estratificado 80/20, seed=42)
+
+== 3. MODELOS == (TF-IDF + classificador; GridSearchCV 5-fold, métrica F1-macro)
+
+--- Regressão Logística --- {'clf__C': 1, 'tfidf__ngram_range': (1, 1)}
+              precision    recall  f1-score   support
+
+    negative      0.857     0.877     0.867       600
+    positive      0.874     0.853     0.863       600
+
+    accuracy                          0.865      1200
+   macro avg      0.865     0.865     0.865      1200
+weighted avg      0.865     0.865     0.865      1200
+
+
+--- SVM Linear --- {'clf__C': 0.1, 'tfidf__ngram_range': (1, 1)}
+              precision    recall  f1-score   support
+
+    negative      0.856     0.883     0.870       600
+    positive      0.880     0.852     0.865       600
+
+    accuracy                          0.868      1200
+   macro avg      0.868     0.867     0.867      1200
+weighted avg      0.868     0.868     0.867      1200
+
+
+--- Random Forest --- {'clf__min_samples_leaf': 2, 'clf__n_estimators': 400, 'tfidf__ngram_range': (1, 2)}
+              precision    recall  f1-score   support
+
+    negative      0.860     0.847     0.853       600
+    positive      0.849     0.862     0.855       600
+
+    accuracy                          0.854      1200
+   macro avg      0.854     0.854     0.854      1200
+weighted avg      0.854     0.854     0.854      1200
+
+
+== COMPARAÇÃO ==
+              modelo                                                                      melhores_params  F1_macro_CV  accuracy_teste  F1_macro_teste  F1_ponderado_teste
+         SVM Linear                                        {'clf__C': 0.1, 'tfidf__ngram_range': (1, 1)}       0.8595          0.8675          0.8675              0.8675
+Regressão Logística                                          {'clf__C': 1, 'tfidf__ngram_range': (1, 1)}       0.8602          0.8650          0.8650              0.8650
+      Random Forest {'clf__min_samples_leaf': 2, 'clf__n_estimators': 400, 'tfidf__ngram_range': (1, 2)}       0.8431          0.8542          0.8542              0.8542
+
+Melhor classificador (F1-macro no teste): SVM Linear
+
+== 3b. NESTED CROSS-VALIDATION == (5 folds externos x 3 internos, todo o dataset)
+             modelo        accuracy precision_macro    recall_macro        f1_macro recall_negative
+Regressão Logística 0.8657 ± 0.0091 0.8659 ± 0.0091 0.8657 ± 0.0091 0.8656 ± 0.0091 0.8740 ± 0.0111
+         SVM Linear 0.8643 ± 0.0048 0.8646 ± 0.0048 0.8643 ± 0.0048 0.8643 ± 0.0048 0.8760 ± 0.0079
+      Random Forest 0.8387 ± 0.0071 0.8388 ± 0.0071 0.8387 ± 0.0071 0.8387 ± 0.0071 0.8313 ± 0.0090
+
+[Regressão Logística] matriz de confusão out-of-fold (linhas=real, colunas=previsto; ['negative', 'positive']):
+[[2622  378]
+ [ 428 2572]]
+              precision    recall  f1-score   support
+
+    negative      0.860     0.874     0.867      3000
+    positive      0.872     0.857     0.865      3000
+
+    accuracy                          0.866      6000
+   macro avg      0.866     0.866     0.866      6000
+weighted avg      0.866     0.866     0.866      6000
+
+
+[SVM Linear] matriz de confusão out-of-fold (linhas=real, colunas=previsto; ['negative', 'positive']):
+[[2628  372]
+ [ 442 2558]]
+              precision    recall  f1-score   support
+
+    negative      0.856     0.876     0.866      3000
+    positive      0.873     0.853     0.863      3000
+
+    accuracy                          0.864      6000
+   macro avg      0.865     0.864     0.864      6000
+weighted avg      0.865     0.864     0.864      6000
+
+
+[Random Forest] matriz de confusão out-of-fold (linhas=real, colunas=previsto; ['negative', 'positive']):
+[[2494  506]
+ [ 462 2538]]
+              precision    recall  f1-score   support
+
+    negative      0.844     0.831     0.837      3000
+    positive      0.834     0.846     0.840      3000
+
+    accuracy                          0.839      6000
+   macro avg      0.839     0.839     0.839      6000
+weighted avg      0.839     0.839     0.839      6000
+
+
+Melhor classificador (F1-macro médio na nested CV): Regressão Logística (0.8656)
+Termos mais associados a [negative]: down, not, fell, decline, cut, against, lost, negative, lawsuit, investigation
+Termos mais associados a [positive]: growth, strong, solutions, new, strategic, positive, energy, technology, expansion, buy
+
+== 4. RISCO == limiar p(negative) >= 0.5
+Alertas: 614 / 1200; recall de negativos: 0.877; precisão: 0.857
+  limiar 0.3: alertas= 863  recall_neg=0.987  precisão_neg=0.686
+  limiar 0.4: alertas= 737  recall_neg=0.950  precisão_neg=0.773
+  limiar 0.5: alertas= 614  recall_neg=0.877  precisão_neg=0.857
+  limiar 0.6: alertas= 480  recall_neg=0.732  precisão_neg=0.915
+  limiar 0.7: alertas= 334  recall_neg=0.525  precisão_neg=0.943
+
+Domínios com maior taxa de alertas (n>=5):
+                           n  taxa_alerta  p_neg_media
+netloc                                               
+www.telegraph.co.uk       9        1.000        0.661
+www.businessinsider.com   7        0.857        0.695
+www.globenewswire.com     7        0.857        0.691
+www.foxbusiness.com      12        0.833        0.677
+fortune.com               5        0.800        0.693
+nypost.com                5        0.800        0.709
+simplywall.st            10        0.800        0.586
+www.jdsupra.com           5        0.800        0.719
+www.theguardian.com       5        0.800        0.725
+www.forbes.com           14        0.714        0.547
+
+Ficheiros gerados em: /home/user/claimsSettlement/nlp_sentimento/resultados

@@ -40,7 +40,7 @@ def p(*args):
 
 
 # ---------------------------------------------------------------- 1. Carregar
-df = pd.read_excel(ENTRADA) if ENTRADA.suffix.lower() in (".xlsx", ".xls") else pd.read_csv(ENTRADA)
+df = pd.read_excel(ENTRADA) if ENTRADA.suffix.lower() in (".xlsx", ".xls") else pd.read_csv(ENTRADA, sep=None, engine="python")
 p("== 1. EXPLORAÇÃO ==")
 p("Dimensão:", df.shape)
 p("Tipos:\n", df.dtypes)
@@ -66,6 +66,20 @@ for c, g in df.groupby("sentiment"):
     ax[1].hist(g["n_palavras"].clip(upper=df["n_palavras"].quantile(.99)), bins=30, alpha=.5, label=c)
 ax[1].set_title("Nº de palavras por texto"); ax[1].legend()
 plt.tight_layout(); plt.savefig(SAIDA / "01_exploracao.png", dpi=150); plt.close()
+
+# Domínio como possível fonte de enviesamento: os domínios predizem a classe?
+if "netloc" in df:
+    from sklearn.dummy import DummyClassifier
+    p("\nBaseline (classe maioritária): accuracy =", round(df["sentiment"].value_counts(normalize=True).max(), 4))
+    tab = pd.crosstab(df["netloc"], df["sentiment"])
+    tab["n"] = tab.sum(axis=1)
+    top = tab.sort_values("n", ascending=False).head(10)
+    p("Top domínios e distribuição por classe:\n", top)
+    dom_only = Pipeline([("t", TfidfVectorizer(token_pattern=r"\S+")), ("c", LogisticRegression(max_iter=1000))])
+    from sklearn.model_selection import cross_val_score
+    acc_dom = cross_val_score(dom_only, df["netloc"], df["sentiment"],
+                              cv=StratifiedKFold(5, shuffle=True, random_state=SEED), scoring="accuracy")
+    p(f"Accuracy a prever o sentimento SÓ com o domínio (5-fold): {acc_dom.mean():.4f} ± {acc_dom.std(ddof=1):.4f}")
 
 # ------------------------------------------------------------ 3. Pré-processar
 STOP = set(ENGLISH_STOP_WORDS) - {"not", "no", "nor", "against", "down", "up", "over", "under"}
@@ -145,7 +159,7 @@ ext = StratifiedKFold(5, shuffle=True, random_state=SEED)
 inte = StratifiedKFold(3, shuffle=True, random_state=SEED)
 X_all, y_all = df["texto_limpo"], df["sentiment"]
 classes = sorted(y_all.unique())
-linhas, oof = [], {}
+linhas, oof, medias = [], {}, {}
 for nome, (pipe, grid) in modelos.items():
     met = {k: [] for k in ("accuracy", "precision_macro", "recall_macro", "f1_macro", "recall_negative")}
     pred_oof = pd.Series(index=y_all.index, dtype=object)
@@ -161,22 +175,35 @@ for nome, (pipe, grid) in modelos.items():
         met["recall_negative"].append(recall_score(yv, pr, labels=["negative"], average="macro", zero_division=0)
                                       if "negative" in classes else np.nan)
     oof[nome] = pred_oof
+    medias[nome] = float(np.mean(met["f1_macro"]))
     linhas.append({"modelo": nome, **{f"{k}": f"{np.mean(v):.4f} ± {np.std(v, ddof=1):.4f}" for k, v in met.items()}})
     pd.DataFrame(hp).to_csv(SAIDA / f"hiperparametros_{nome.replace(' ', '_')}.csv", index=False)
 nested = pd.DataFrame(linhas)
 nested.to_csv(SAIDA / "nested_cv.csv", index=False)
 p(nested.to_string(index=False))
+from sklearn.metrics import confusion_matrix
+for nome in modelos:
+    p(f"\n[{nome}] matriz de confusão out-of-fold (linhas=real, colunas=previsto; {classes}):")
+    p(confusion_matrix(y_all, oof[nome], labels=classes))
+    p(classification_report(y_all, oof[nome], digits=3))
 fig, ax = plt.subplots(1, 3, figsize=(15, 4.5))
 for a, nome in zip(ax, modelos):
     ConfusionMatrixDisplay.from_predictions(y_all, oof[nome], labels=classes, ax=a, cmap="Blues", colorbar=False)
     a.set_title(f"{nome} (out-of-fold)")
 plt.tight_layout(); plt.savefig(SAIDA / "03_matrizes_confusao_nested.png", dpi=150); plt.close()
 
+# O melhor classificador é o de maior F1-macro médio na nested CV (estimativa mais fiável que um único split).
+melhor = max(medias, key=medias.get)
+p("\nMelhor classificador (F1-macro médio na nested CV):", melhor, f"({medias[melhor]:.4f})")
+
 # ---------------------------------------------- 6. Termos mais influentes (LR)
 lr = melhores["Regressão Logística"]
 termos = np.array(lr.named_steps["tfidf"].get_feature_names_out())
 coef = lr.named_steps["clf"].coef_
-for k, c in enumerate(lr.named_steps["clf"].classes_):
+cls = list(lr.named_steps["clf"].classes_)
+if coef.shape[0] == 1:                      # caso binário: 1 linha de coeficientes (classe cls[1])
+    coef = np.vstack([-coef[0], coef[0]])
+for k, c in enumerate(cls):
     idx = np.argsort(coef[k])[-10:][::-1]
     p(f"Termos mais associados a [{c}]:", ", ".join(termos[idx]))
 
