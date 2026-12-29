@@ -18,21 +18,24 @@ import numpy as np
 import pandas as pd
 from nltk.corpus import stopwords
 from nltk.stem import WordNetLemmatizer
+from scipy.stats import binomtest
 from sklearn.calibration import CalibratedClassifierCV
 from sklearn.dummy import DummyClassifier
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (ConfusionMatrixDisplay, accuracy_score,
                              classification_report, f1_score,
-                             precision_score, recall_score)
-from sklearn.model_selection import (GridSearchCV, StratifiedKFold,
-                                     cross_val_predict, train_test_split)
+                             precision_score, recall_score, roc_auc_score)
+from sklearn.model_selection import (GridSearchCV, GroupKFold,
+                                     StratifiedKFold, cross_val_predict,
+                                     cross_val_score, train_test_split)
 from sklearn.naive_bayes import MultinomialNB
 from sklearn.pipeline import Pipeline
 from sklearn.svm import LinearSVC
 
 SEMENTE = 42
-CLASSES = ["negative", "neutral", "positive"]
+# Preenchida em limpar() com as classes que existem de facto nos dados.
+CLASSES = []
 # Variantes de etiquetas aceites; o resto é reportado e removido.
 ETIQUETAS = {
     "negative": "negative", "neg": "negative", "negativo": "negative",
@@ -108,7 +111,8 @@ def limpar(dados):
     registo.append(f"Após remover repetidos: {len(dados)}")
     (SAIDA / "limpeza.txt").write_text("\n".join(registo), encoding="utf-8")
 
-    contagem = dados["sentiment"].value_counts().reindex(CLASSES, fill_value=0)
+    CLASSES[:] = sorted(dados["sentiment"].unique())
+    contagem = dados["sentiment"].value_counts().reindex(CLASSES)
     ax = contagem.plot.bar(rot=0, title="Distribuição das classes (após limpeza)")
     ax.bar_label(ax.containers[0])
     plt.tight_layout()
@@ -156,7 +160,7 @@ def definir_modelos():
     pesos = [None, "balanced"]
     return {
         "Naive Bayes": (cadeia(MultinomialNB()),
-                        {**ngramas, "clf__alpha": [0.1, 0.5, 1.0]}),
+                        {**ngramas, "clf__alpha": [0.1, 0.5, 1.0, 2.0, 5.0]}),
         "Regressão Logística": (
             cadeia(LogisticRegression(max_iter=3000)),
             {**ngramas, "clf__C": [0.5, 1, 5, 10], "clf__class_weight": pesos}),
@@ -217,13 +221,75 @@ def sinalizar_risco(modelo, cv, x_treino, y_treino, x_teste, teste):
         SAIDA / "sinais_de_risco.csv", index=False, encoding="utf-8-sig")
 
 
+def comparar_opcoes(dados, treino, cv):
+    """Efeito de cada opção de preparação (validação cruzada no treino)."""
+    preprocessar = criar_preprocessador()
+    lematizador = WordNetLemmatizer()
+    vazias = set(stopwords.words("english"))
+
+    def simples(texto):
+        return " ".join(re.findall(r"[a-z]{2,}", texto.lower()))
+
+    variantes = {
+        "Só minúsculas e letras": simples,
+        "+ remoção de todas as stopwords": lambda t: " ".join(
+            p for p in simples(t).split() if p not in vazias),
+        "+ stopwords mantendo negações": lambda t: " ".join(
+            p for p in simples(t).split() if p not in vazias - NEGACOES),
+        "+ lematização": lambda t: " ".join(
+            lematizador.lemmatize(p) for p in simples(t).split()
+            if p not in vazias - NEGACOES),
+        "Pipeline final": preprocessar,
+    }
+    linhas = []
+    for nome, funcao in variantes.items():
+        x = dados.loc[treino.index, "text"].map(funcao)
+        for ngramas in ((1, 1), (1, 2)):
+            modelo = Pipeline([
+                ("tfidf", TfidfVectorizer(sublinear_tf=True, min_df=2,
+                                          ngram_range=ngramas)),
+                ("clf", LogisticRegression(C=5, max_iter=3000))])
+            notas = cross_val_score(modelo, x, treino["sentiment"], cv=cv,
+                                    scoring="f1_macro")
+            linhas.append({"preparacao": nome, "ngramas": str(ngramas),
+                           "cv_f1_macro": notas.mean(), "desvio": notas.std()})
+    pd.DataFrame(linhas).round(4).to_csv(SAIDA / "comparacao_opcoes.csv",
+                                         index=False, encoding="utf-8-sig")
+
+
+def robustez_fontes(modelo, treino):
+    """F1 quando os domínios avaliados não aparecem no treino."""
+    if "netloc" not in treino or treino["netloc"].nunique() < 5:
+        return
+    notas = cross_val_score(modelo, treino["texto_limpo"], treino["sentiment"],
+                            groups=treino["netloc"], cv=GroupKFold(5),
+                            scoring="f1_macro")
+    (SAIDA / "robustez_fontes.txt").write_text(
+        f"F1 macro em domínios não vistos: {notas.mean():.4f} "
+        f"(desvio {notas.std():.4f})\n", encoding="utf-8")
+
+
+def mcnemar(y_teste, ajustados):
+    """Compara os erros dos dois melhores modelos no mesmo conjunto de teste."""
+    a, b = sorted(ajustados, key=lambda n: ajustados[n][0], reverse=True)[:2]
+    certo_a = ajustados[a][1] == y_teste
+    certo_b = ajustados[b][1] == y_teste
+    so_a, so_b = (certo_a & ~certo_b).sum(), (~certo_a & certo_b).sum()
+    p = binomtest(int(so_a), int(so_a + so_b)).pvalue if so_a + so_b else 1.0
+    (SAIDA / "mcnemar.txt").write_text(
+        f"Só {a} acerta: {so_a}\nSó {b} acerta: {so_b}\np-value: {p:.4f}\n",
+        encoding="utf-8")
+
+
 def termos_importantes(modelo_lr, x_treino, y_treino):
     """Termos que mais puxam para cada classe (interpretabilidade)."""
     modelo_lr.fit(x_treino, y_treino)
     termos = modelo_lr.named_steps["tfidf"].get_feature_names_out()
     clf = modelo_lr.named_steps["clf"]
+    # Com duas classes há um só vetor: positivo puxa para classes_[1].
+    coefs = clf.coef_ if len(clf.classes_) > 2 else [-clf.coef_[0], clf.coef_[0]]
     tabela = {classe: termos[np.argsort(pesos)[::-1][:20]]
-              for classe, pesos in zip(clf.classes_, clf.coef_)}
+              for classe, pesos in zip(clf.classes_, coefs)}
     pd.DataFrame(tabela).to_csv(SAIDA / "termos_por_classe.csv", index=False)
 
 
@@ -255,11 +321,18 @@ def main():
         busca.fit(x_treino, y_treino)
         ajustados[nome] = busca
         i = busca.best_index_
+        auc = np.nan
+        if len(CLASSES) == 2:
+            notas = (busca.predict_proba(x_teste)[:, 1]
+                     if hasattr(busca.best_estimator_, "predict_proba")
+                     else busca.decision_function(x_teste))
+            auc = roc_auc_score(y_teste, notas)
         resumo.append({
             "modelo": nome,
             "cv_f1_macro": busca.best_score_,
             "cv_desvio": busca.cv_results_["std_test_score"][i],
             **avaliar(nome, y_teste, busca.predict(x_teste)),
+            "roc_auc": auc,
             "parametros": str(busca.best_params_),
         })
 
@@ -275,6 +348,10 @@ def main():
                     x_teste, teste)
     termos_importantes(ajustados["Regressão Logística"].best_estimator_,
                        x_treino, y_treino)
+    robustez_fontes(ajustados[melhor].best_estimator_, treino)
+    mcnemar(y_teste, {n: (b.best_score_, b.predict(x_teste))
+                      for n, b in ajustados.items()})
+    comparar_opcoes(dados, treino, cv)
 
     erros = teste.assign(previsto=ajustados[melhor].predict(x_teste))
     erros = erros[erros["previsto"] != erros["sentiment"]]
