@@ -8,6 +8,7 @@ Os resultados (tabelas, gráficos e relatórios) ficam na pasta "resultados".
 """
 import re
 import sys
+from collections import Counter
 from pathlib import Path
 
 import matplotlib
@@ -146,6 +147,27 @@ def criar_preprocessador():
                         if p not in vazias and len(p) > 1)
 
     return preprocessar
+
+
+def termos_frequentes(dados, n=10):
+    """Exploração: % de textos de cada classe que contêm cada termo."""
+    marcadores = {"numtoken", "percent", "currency"}
+    tabelas = []
+    fig, eixos = plt.subplots(1, len(CLASSES), figsize=(10, 4.5))
+    for eixo, classe in zip(eixos, CLASSES):
+        textos = dados.loc[dados["sentiment"] == classe, "texto_limpo"]
+        conta = Counter()
+        for texto in textos:
+            conta.update(set(texto.split()) - marcadores)
+        topo = pd.DataFrame(conta.most_common(n), columns=["termo", "textos"])
+        topo["pct"] = (100 * topo["textos"] / len(textos)).round(1)
+        tabelas.append(topo.assign(classe=classe))
+        eixo.barh(topo["termo"][::-1], topo["pct"][::-1])
+        eixo.set_title(f"{classe}: % de textos com o termo")
+    plt.tight_layout()
+    plt.savefig(SAIDA / "termos_frequentes.png", dpi=150)
+    plt.close()
+    pd.concat(tabelas).to_csv(SAIDA / "termos_frequentes.csv", index=False)
 
 
 def definir_modelos():
@@ -302,6 +324,7 @@ def main():
     explorar(brutos)
     dados = limpar(brutos)
     dados["texto_limpo"] = dados["text"].map(criar_preprocessador())
+    termos_frequentes(dados)
 
     # Passo 4: divisão 80/20 estratificada.
     treino, teste = train_test_split(dados, test_size=0.2, random_state=SEMENTE,
